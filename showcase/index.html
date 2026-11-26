@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GTA Video Components</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400&display=swap">
+<style>
+/* The site's components anatomy, as on the review page Chris approved: app bar, then one column per component
+   (number + name, the long-form tile over the Shorts tile, a label under each). Every tile is the graphic alone on the
+   dark stage. No headline, no stats, no category heads. The Shorts-only set follows as a second board.
+   Built to be screen-recorded: opaque bar, rings as box-shadows, tiles play within a screen of the viewport. */
+:root {
+  --page: #0e0e0f; --ink: #f2f3f4; --ink-2: #a5a8ad; --ink-3: #7c7f85;
+  --line: #222326; --line-strong: #34363b; --stage: #0c0d0f; --ring: rgba(255, 255, 255, .07);
+  --ui: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif; --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  --bar: 57px; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { background: var(--page); }
+body { margin: 0; background: transparent; /* html paints the page colour; a body background would sit over the #bg layer */ color: var(--ink); font: 15px/1.5 var(--ui); -webkit-font-smoothing: antialiased; }
+a { color: inherit; }
+.bar { position: sticky; top: 0; z-index: 9; background: var(--page); border-bottom: 1px solid var(--line); }
+.bar-in { height: 56px; display: flex; align-items: center; gap: 16px; padding-inline: 20px 24px; }
+.who { display: flex; align-items: center; gap: 10px; font-size: 15.5px; font-weight: 500; text-decoration: none; }
+.who img { width: 26px; height: 26px; border-radius: 50%; display: block; }
+.sep { width: 1px; height: 16px; background: var(--line-strong); }
+.section { font-size: 15.5px; color: var(--ink-2); white-space: nowrap; }
+.nav { margin-left: auto; display: flex; align-items: center; gap: 20px; font-size: 15.5px; }
+.nav a { color: var(--ink); text-decoration: none; white-space: nowrap; opacity: .86; } .nav a:hover { opacity: 1; }
+
+.page { container-type: inline-size; max-width: 1920px; margin: 0 auto; padding: 24px 20px 48px; }
+.board { --gap: 12px; --w: calc((100cqi - 4 * var(--gap)) / 5);   /* five across, edge to edge */
+  display: grid; grid-template-columns: repeat(5, var(--w)); column-gap: var(--gap); row-gap: 36px; justify-content: center; }
+.board + .board { margin-top: 56px; padding-top: 40px; border-top: 1px solid var(--line); }
+.comp { display: flex; flex-direction: column; min-width: 0; }
+.title { display: flex; align-items: baseline; gap: 8px; min-width: 0; height: 28px; margin-bottom: 10px; }
+.num { font: 400 12.5px/1 var(--mono); color: var(--ink-3); font-variant-numeric: tabular-nums; flex: none; }
+h2 { margin: 0; font-size: 16px; line-height: 28px; font-weight: 600; letter-spacing: -0.012em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cell { display: flex; flex-direction: column; gap: 8px; min-width: 0; } .cell + .cell { margin-top: 16px; }
+.tile { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 10px; background: var(--stage); cursor: zoom-in;
+  box-shadow: 0 0 0 1px var(--ring); transition: box-shadow .15s; }
+.cell:hover .tile { box-shadow: 0 0 0 1px var(--line-strong); }
+.tile img, .tile video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.tile video { opacity: 0; } .tile video.in { opacity: 1; }
+.tile.phone img, .tile.phone video { object-fit: contain; }   /* a 9:16 Shorts render stands on the 16:9 stage */
+.label { font-size: 14px; line-height: 22px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: color .15s; }
+.cell:hover .label { color: var(--ink); }
+/* ---- background options (?bg=a..e): one fixed layer under everything; the bar stays opaque ---- */
+#bg { position: fixed; inset: 0; z-index: -1; pointer-events: none; background: var(--page); }
+#bg::before, #bg::after { content: ""; position: absolute; inset: 0; }
+/* a: the pause map. Deep navy, faint county contours, one soft key light top-left, a grain that doesn't move. */
+.bg-a { --page: #0b0e1b; --line: #1b2036; --line-strong: #2b3252; --stage: #0c0d0f; }
+.bg-a #bg { background: radial-gradient(1100px 640px at 12% -8%, #1d2446 0%, rgba(29,36,70,0) 62%), linear-gradient(170deg, #121733 0%, #0b0e1b 48%, #080a14 100%); }
+.bg-a #bg::before { background: url("media/bg/contours.svg") center / 1400px auto repeat; opacity: .9; mask-image: linear-gradient(180deg, #000 0%, rgba(0,0,0,.35) 45%, rgba(0,0,0,.55) 100%); -webkit-mask-image: linear-gradient(180deg, #000 0%, rgba(0,0,0,.35) 45%, rgba(0,0,0,.55) 100%); }
+.bg-a #bg::after { opacity: .045; mix-blend-mode: screen; background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .9 0'/></filter><rect width='160' height='160' filter='url(%23n)'/></svg>"); }
+/* b: Vice City dusk. Black, with the trailer's sky as a low band of light along the top edge only. */
+.bg-b { --page: #0a0a0c; }
+.bg-b #bg { background: linear-gradient(180deg, rgba(242,85,142,.16) 0%, rgba(255,140,80,.10) 14%, rgba(255,200,120,.04) 30%, rgba(10,10,12,0) 52%), #0a0a0c; }
+.bg-b #bg::before { background: radial-gradient(900px 420px at 50% -10%, rgba(255,120,150,.14) 0%, rgba(255,120,150,0) 70%); }
+/* c: the minimap. Black with a faint street grid, turned a few degrees like the in-game map, fading under the tiles. */
+.bg-c { --page: #0a0a0c; }
+.bg-c #bg::before { inset: -20%; transform: rotate(-7deg);
+  background-image: linear-gradient(rgba(255,255,255,.055) 2px, transparent 2px), linear-gradient(90deg, rgba(255,255,255,.055) 2px, transparent 2px), linear-gradient(rgba(255,255,255,.025) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.025) 1px, transparent 1px);
+  background-size: 360px 360px, 360px 360px, 90px 90px, 90px 90px; }
+.bg-c #bg::after { background: radial-gradient(ellipse 60% 55% at 50% 50%, rgba(10,10,12,.92) 0%, rgba(10,10,12,.55) 60%, rgba(10,10,12,0) 100%); }
+/* d: neon off-screen. Black, with a pink sign glowing in from the top-left corner and a cyan one from the bottom-right. */
+.bg-d { --page: #0a0a0c; }
+.bg-d #bg { background: radial-gradient(1000px 700px at -6% -10%, rgba(242,85,142,.22) 0%, rgba(242,85,142,0) 60%), radial-gradient(1100px 700px at 106% 110%, rgba(60,220,230,.14) 0%, rgba(60,220,230,0) 60%), #0a0a0c; }
+/* e: the city under the board. Our own official aerial frame, blurred to a wash, far under black. */
+.bg-e { --page: #0a0a0c; }
+.bg-e #bg::before { background: url("media/bg/skyline.jpg") center / cover no-repeat; filter: blur(30px) saturate(.75); opacity: .14; transform: scale(1.08); }
+.bg-e #bg::after { background: linear-gradient(180deg, rgba(10,10,12,.2) 0%, rgba(10,10,12,.75) 70%, #0a0a0c 100%); }
+
+/* ---- round 2: D pushed up, each with one more GTA cue ---- */
+/* f: Ocean Drive. D's glows at full, plus one neon tube under the bar (pink to cyan) and palm silhouettes in the corners. */
+.bg-f { --page: #08080b; }
+.bg-f #bg { background: radial-gradient(1100px 760px at -6% -8%, rgba(242,85,142,.50) 0%, rgba(242,85,142,.12) 40%, rgba(242,85,142,0) 62%), radial-gradient(1200px 760px at 106% 108%, rgba(50,220,235,.34) 0%, rgba(50,220,235,.08) 40%, rgba(50,220,235,0) 62%), #08080b; }
+.bg-f #bg::before { top: var(--bar); height: 2px; bottom: auto; background: linear-gradient(90deg, #f2558e 0%, #ff7bb0 35%, #7ee8f5 70%, #32dceb 100%); opacity: .85; box-shadow: 0 0 18px 2px rgba(242,85,142,.55), 0 0 60px 10px rgba(120,200,240,.25); }
+.bg-f #bg::after { background: url("media/bg/palm.svg") right -140px bottom -120px / 620px auto no-repeat, url("media/bg/palm.svg") left -220px bottom -160px / 560px auto no-repeat; opacity: .55; filter: invert(1); mix-blend-mode: multiply; }
+/* g: the trailer sky. The GTA 6 sunset gradient (pink, orange, purple) as the sky above the board, palms at the bottom. */
+.bg-g { --page: #0a0810; }
+.bg-g #bg { background: linear-gradient(180deg, rgba(242,85,142,.42) 0%, rgba(255,138,61,.26) 16%, rgba(132,60,160,.18) 34%, rgba(40,20,60,.08) 52%, rgba(10,8,16,0) 70%), #0a0810; }
+.bg-g #bg::before { background: radial-gradient(1400px 500px at 50% -16%, rgba(255,180,120,.30) 0%, rgba(255,180,120,0) 70%); }
+.bg-g #bg::after { background: url("media/bg/palm.svg") right -120px bottom -100px / 640px auto no-repeat, url("media/bg/palm.svg") left -200px bottom -150px / 560px auto no-repeat; opacity: .6; }
+/* h: the neon street grid. D's glows, with the minimap grid lit by them: pink lines near the pink sign, cyan near the cyan one. */
+.bg-h { --page: #08080b; }
+.bg-h #bg { background: radial-gradient(1100px 760px at -6% -8%, rgba(242,85,142,.42) 0%, rgba(242,85,142,0) 60%), radial-gradient(1200px 760px at 106% 108%, rgba(50,220,235,.30) 0%, rgba(50,220,235,0) 60%), #08080b; }
+.bg-h #bg::before { inset: -20%; transform: rotate(-7deg);
+  background-image: linear-gradient(rgba(255,255,255,.11) 2px, transparent 2px), linear-gradient(90deg, rgba(255,255,255,.11) 2px, transparent 2px), linear-gradient(rgba(255,255,255,.045) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.045) 1px, transparent 1px);
+  background-size: 360px 360px, 360px 360px, 90px 90px, 90px 90px;
+  mask-image: radial-gradient(900px 700px at 0% 0%, #000 0%, rgba(0,0,0,.5) 45%, transparent 75%), radial-gradient(900px 700px at 100% 100%, #000 0%, rgba(0,0,0,.5) 45%, transparent 75%);
+  -webkit-mask-image: radial-gradient(900px 700px at 0% 0%, #000 0%, rgba(0,0,0,.5) 45%, transparent 75%), radial-gradient(900px 700px at 100% 100%, #000 0%, rgba(0,0,0,.5) 45%, transparent 75%); }
+/* i: Vice night. Our own Ocean Drive night frame blurred into a neon wash under black, with the glows on top. */
+.bg-i { --page: #08080b; }
+/* the wash is pre-blurred (media/bg/night-blur.jpg): the same look as the blur filter, without re-blurring during a recording */
+.bg-i #bg::before { background: url("media/bg/night-blur.jpg") center / cover no-repeat; opacity: .26; transform: scale(1.1); }
+.bg-i #bg::after { background: radial-gradient(1000px 700px at -6% -8%, rgba(242,85,142,.16) 0%, rgba(242,85,142,0) 60%), radial-gradient(1100px 700px at 106% 108%, rgba(50,220,235,.12) 0%, rgba(50,220,235,0) 60%), linear-gradient(180deg, rgba(8,8,11,.4) 0%, rgba(8,8,11,.72) 60%, rgba(8,8,11,.9) 100%); }
+
+@media (max-width: 899px) { .page { padding: 24px 16px; } .board { display: flex; flex-direction: column; gap: 28px; }
+  .comp { display: grid; grid-template-columns: 1fr 1fr; column-gap: 10px; } .comp .title { grid-column: 1 / -1; } .cell + .cell { margin-top: 0; } }
+
+/* push-in: the tile grows into a centred card (FLIP); its full version plays */
+#dim { position: fixed; inset: 0; background: rgba(6,7,8,.9); opacity: 0; pointer-events: none; z-index: 20; transition: opacity .4s; }
+#dim.on { opacity: 1; pointer-events: auto; }
+#zoom { position: fixed; z-index: 21; left: 0; top: 0; overflow: hidden; border-radius: 10px; background: var(--stage); display: none;
+  box-shadow: 0 0 0 1px var(--ring), 0 40px 90px rgba(0,0,0,.6); transform-origin: 0 0; will-change: transform; }
+#zoom video { width: 100%; height: 100%; object-fit: contain; display: block; background: var(--stage); }
+#zoom-t { position: fixed; z-index: 22; left: 50%; transform: translateX(-50%); display: none; text-align: center; font-size: 14px; color: #d7d9dc; white-space: nowrap; }
+
+.notice{max-width:1920px;margin:auto;padding:12px 20px 0;color:var(--ink-2);font-size:12px}
+.notice a{color:var(--ink)}
+.tile iframe,#zoom iframe{position:absolute;left:0;top:0;border:0;transform-origin:top left;pointer-events:none;background:transparent}
+.tile .status,#zoom .status{position:absolute;inset:0;display:grid;place-content:center;text-align:center;font-size:12px;color:var(--ink-3);padding:10px;pointer-events:none}
+#zoom{overflow:hidden;transform:none;transition:none}
+#zoom-t{white-space:normal;width:90%;pointer-events:none}
+.close-preview{position:fixed;right:20px;top:20px;z-index:23;border:1px solid #444;color:white;background:#202124;border-radius:8px;padding:8px 14px;cursor:pointer;display:none}
+@media(max-width:600px){.bar-in{gap:9px;padding-inline:12px}.nav{gap:10px;font-size:12px}.who,.section{font-size:12px}.notice{padding-inline:16px}}
+</style>
+
+<div id="bg" aria-hidden="true"></div><div id="grain" aria-hidden="true"></div>
+<script>{ const m = location.search.match(/bg=([a-i])/); document.documentElement.classList.add("bg-" + (m ? m[1] : "d")); }</script>
+<header class="bar"><div class="bar-in">
+  <a class="who" href="https://everestchris.com/" target="_blank" rel="noopener">Chris</a>
+  <span class="sep" aria-hidden="true"></span>
+  <span class="section">Video components</span>
+  <nav class="nav"><a href="https://everestchris.com/guides" target="_blank" rel="noopener">Free guides</a><a href="https://everestchris.com/skills" target="_blank" rel="noopener">Skills</a></nav>
+</div></header><div class="notice">Live source previews · Original sample footage is not included. Tap any tile to enlarge. <a href="https://github.com/kacperklos96-byte/gta-components">Source code</a> · <a href="LICENSE.txt">MIT license</a></div>
+
+<main class="page"><div class="board" id="long"></div><div class="board" id="shorts"></div></main>
+<div id="dim"></div>
+<div id="zoom" role="dialog" aria-modal="true" aria-label="Component preview"></div>
+<div id="zoom-t"></div>
+
+<button type="button" class="close-preview" id="close-preview">Close ×</button>
+<script>
+"use strict";
+const SOURCE = "https://cdn.jsdelivr.net/gh/kacperklos96-byte/gta-components@81181fda29c98b53a0d14659d8d1dafd62d84060/";
+const RAW = "https://raw.githubusercontent.com/kacperklos96-byte/gta-components/81181fda29c98b53a0d14659d8d1dafd62d84060/";
+const tiles = [], cache = new Map(), active = new Map();
+const zoom = document.getElementById("zoom"), dim = document.getElementById("dim"), zt = document.getElementById("zoom-t"), closeBtn = document.getElementById("close-preview");
+let opened = null, scheduled = false;
+function getSource(path) {
+  if (!cache.has(path)) cache.set(path, fetch(RAW + path).then(r => {if(!r.ok) throw Error("Source unavailable"); return r.text();}).catch(e => {cache.delete(path); throw e;}));
+  return cache.get(path);
+}
+function makeDocument(source, spec) {
+  const dir = spec.path.slice(0, spec.path.lastIndexOf("/") + 1);
+  const kit = dir.startsWith("shorts/") ? "kit-shorts" : "kit";
+  // Assets generated by setup.sh map back to their tracked shared files.
+  source = source.replace(/assets\/fonts\//g, SOURCE + "shared/fonts/").replace(/assets\/kit\//g, SOURCE + "shared/" + kit + "/");
+  const boot = "<script>window.__hyperframes={getVariables:function(){return " + JSON.stringify({bg:"none",variant:String(spec.variant)}) + "}};<"+"/script>";
+  const base = '<base href="' + SOURCE + dir + '">';
+  source = source.replace(/<head\b[^>]*>/i, m => m + base + boot);
+  const runner = function() {
+    const start = Date.now();
+    const timer = setInterval(function(){
+      const tl = window.__timelines && (window.__timelines.main || Object.values(window.__timelines)[0]);
+      if(tl && typeof tl.play === "function" && tl.duration() > 0) {
+        clearInterval(timer); tl.repeat(-1); tl.play(0);
+        parent.postMessage({kind:"gta-preview-ready"}, "*");
+      } else if(Date.now() - start > 18000) {
+        clearInterval(timer); parent.postMessage({kind:"gta-preview-error"}, "*");
+      }
+    },100);
+  };
+  return source.replace(/<\/body>/i, '<script>(' + runner.toString() + ')();<'+ '/script></body>');
+}
+function scale(host,frame,spec) {
+  const w = spec.portrait ? 1080 : 1920, h = spec.portrait ? 1920 : 1080;
+  const s = Math.min(host.clientWidth/w,host.clientHeight/h);
+  Object.assign(frame.style,{width:w+"px",height:h+"px",left:((host.clientWidth-w*s)/2)+"px",top:((host.clientHeight-h*s)/2)+"px",transform:"scale("+s+")"});
+}
+function status(host,text) {
+  let el = host.querySelector(".status"); if(!el){el=document.createElement("span");el.className="status";host.append(el);} el.textContent=text;return el;
+}
+function unmount(host) {const item=active.get(host);if(!item)return;active.delete(host);item.frame?.remove();status(host,"Tap to preview");}
+async function mount(host,spec) {
+  if(active.has(host))return;
+  const item={spec};active.set(host,item);status(host,"Loading preview…");
+  try{
+    const source=await getSource(spec.path);if(active.get(host)!==item)return;
+    const frame=document.createElement("iframe");frame.title=spec.title;frame.setAttribute("sandbox","allow-scripts");frame.setAttribute("allow","autoplay");frame.srcdoc=makeDocument(source,spec);
+    item.frame=frame;host.append(frame);scale(host,frame,spec);
+  }catch(e){if(active.get(host)===item)status(host,"Preview unavailable");}
+}
+window.addEventListener("message",e=>{
+  for(const [host,item] of active){if(item.frame?.contentWindow!==e.source)continue;
+    if(e.data?.kind==="gta-preview-ready")host.querySelector(".status")?.remove();
+    if(e.data?.kind==="gta-preview-error")status(host,"Preview could not initialize");
+    break;
+  }
+});
+function update(){
+  scheduled=false;
+  if(opened || document.hidden){for(const host of active.keys())if(host!==zoom)unmount(host);return;}
+  const visible=tiles.filter(t=>{const r=t.host.getBoundingClientRect();return r.bottom>70&&r.top<innerHeight;});
+  // Bound WebGL/GSAP use; only a small number of near-screen previews run together.
+  visible.sort((a,b)=>Math.abs(a.host.getBoundingClientRect().top-innerHeight/2)-Math.abs(b.host.getBoundingClientRect().top-innerHeight/2));
+  const selected=new Set(visible.slice(0,innerWidth<700?2:6).map(t=>t.host));
+  for(const host of active.keys())if(host!==zoom&&!selected.has(host))unmount(host);
+  for(const t of visible)if(selected.has(t.host))mount(t.host,t.spec);
+  for(const [host,item] of active)if(item.frame)scale(host,item.frame,item.spec);
+}
+function schedule(){if(!scheduled){scheduled=true;requestAnimationFrame(update);}}
+function sizeZoom(){
+  if(!opened)return;
+  const ar=opened.portrait?9/16:16/9,w=Math.min(innerWidth*.88,innerHeight*.76*ar),h=w/ar;
+  Object.assign(zoom.style,{width:w+"px",height:h+"px",left:(innerWidth-w)/2+"px",top:(innerHeight-h)/2-12+"px"});
+  zt.style.top=(innerHeight+h)/2+"px";const item=active.get(zoom);if(item?.frame)scale(zoom,item.frame,item.spec);
+}
+function openPreview(spec){opened=spec;for(const host of active.keys())unmount(host);zoom.style.display="block";dim.classList.add("on");zt.textContent=spec.title;zt.style.display="block";closeBtn.style.display="block";sizeZoom();mount(zoom,spec);closeBtn.focus();}
+function closePreview(){if(!opened)return;unmount(zoom);opened=null;zoom.style.display="none";dim.classList.remove("on");zt.style.display="none";closeBtn.style.display="none";schedule();}
+dim.onclick=closePreview;closeBtn.onclick=closePreview;
+addEventListener("keydown",e=>{if(e.key==="Escape")closePreview();});
+addEventListener("scroll",schedule,{passive:true});addEventListener("resize",()=>{sizeZoom();schedule();});document.addEventListener("visibilitychange",schedule);
+function cell(spec,label){
+  const c=document.createElement("div");c.className="cell";
+  const t=document.createElement("div");t.className="tile"+(spec.portrait?" phone":"");t.tabIndex=0;t.setAttribute("role","button");t.setAttribute("aria-label",spec.title);status(t,"Tap to preview");
+  t.onclick=()=>openPreview(spec);t.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openPreview(spec);}};
+  const l=document.createElement("div");l.className="label";l.textContent=label;c.append(t,l);tiles.push({host:t,spec});return c;
+}
+function comp(id,n,name){
+  const a=document.createElement("article");a.className="comp";a.id=id;
+  const h=document.createElement("div");h.className="title";const num=document.createElement("span");num.className="num";num.textContent=String(n).padStart(2,"0");
+  const h2=document.createElement("h2");h2.textContent=name;h.append(num,h2);a.append(h);return a;
+}
+function build(d){
+  d.long.forEach((c,i)=>{const a=comp(c.slug,i+1,c.name);a.append(cell({path:"components/"+c.slug+"/long-form/index.html",portrait:false,variant:0,title:c.name+" · "+c.a},c.a),cell({path:"components/"+c.slug+"/shorts/index.html",portrait:true,variant:0,title:c.name+" · "+c.b},c.b));document.getElementById("long").append(a);});
+  d.shorts.forEach((c,i)=>{const a=comp("s-"+c.slug,i+1,c.name);[0,1].forEach(v=>{const label=c.v[v]||"Shorts";a.append(cell({path:"shorts/"+c.slug+"/index.html",portrait:true,variant:v,title:c.name+" · "+label},label));});document.getElementById("shorts").append(a);});schedule();
+}
+fetch("components.json").then(r=>{if(!r.ok)throw Error("Manifest unavailable");return r.json();}).then(build).catch(()=>{document.getElementById("long").textContent="Unable to load component list.";});
+</script>
+</html>
